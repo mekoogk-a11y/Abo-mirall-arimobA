@@ -1,0 +1,6 @@
+{
+  "name": "ABU MIRAL AUTO",
+  "description": "أبو ميرال للسيارات وقطع الغيار — منصة عالمية لاستيراد وبيع واستبدال قطع غيار هيونداي توسان من الصين إلى بابك.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

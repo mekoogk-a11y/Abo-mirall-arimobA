@@ -1,0 +1,432 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'amarawadebid87@gmail.com' ||
+        request.auth.token.email == 'mekoogk@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'city', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTucsonModel(data, modelId) {
+      return data.keys().hasAll(['id', 'nameAr', 'nameEn', 'generation', 'chassisCode', 'yearFrom', 'yearTo', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'nameAr', 'nameEn', 'generation', 'chassisCode', 'yearFrom', 'yearTo', 'engines', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.id == modelId
+        && isValidId(data.id)
+        && data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 120
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120
+        && data.generation is string && data.generation.size() >= 1 && data.generation.size() <= 40
+        && data.chassisCode is string && data.chassisCode.size() >= 1 && data.chassisCode.size() <= 40
+        && data.yearFrom is int && data.yearFrom >= 2004 && data.yearFrom <= 2035
+        && data.yearTo is int && data.yearTo >= data.yearFrom && data.yearTo <= 2035
+        && (!('engines' in data) || (data.engines is string && data.engines.size() <= 160))
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSparePart(data, partId) {
+      return data.keys().hasAll(['id', 'nameAr', 'nameEn', 'partNumber', 'categoryId', 'conditionType', 'brand', 'yearFrom', 'yearTo', 'priceUsd', 'stockQty', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'nameAr', 'nameEn', 'partNumber', 'categoryId', 'conditionType', 'brand', 'compatibleGenerations', 'yearFrom', 'yearTo', 'priceUsd', 'costUsd', 'stockQty', 'imageUrl', 'origin', 'warrantyMonths', 'descriptionAr', 'descriptionEn', 'isFeatured', 'isMostRequested', 'isChinaOffer', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.id == partId
+        && isValidId(data.id)
+        && data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 160
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 160
+        && data.partNumber is string && data.partNumber.size() >= 2 && data.partNumber.size() <= 64
+        && data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 64
+        && data.conditionType in ['oem', 'aftermarket']
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+        && (!('compatibleGenerations' in data) || (data.compatibleGenerations is string && data.compatibleGenerations.size() <= 200))
+        && data.yearFrom is int && data.yearFrom >= 2004 && data.yearFrom <= 2035
+        && data.yearTo is int && data.yearTo >= data.yearFrom && data.yearTo <= 2035
+        && (data.priceUsd is number || data.priceUsd is int) && data.priceUsd >= 0 && data.priceUsd <= 100000
+        && (!('costUsd' in data) || ((data.costUsd is number || data.costUsd is int) && data.costUsd >= 0 && data.costUsd <= 100000))
+        && data.stockQty is int && data.stockQty >= 0 && data.stockQty <= 100000
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && (!('origin' in data) || (data.origin is string && data.origin.size() <= 80))
+        && (!('warrantyMonths' in data) || (data.warrantyMonths is int && data.warrantyMonths >= 0 && data.warrantyMonths <= 120))
+        && (!('descriptionAr' in data) || (data.descriptionAr is string && data.descriptionAr.size() <= 600))
+        && (!('descriptionEn' in data) || (data.descriptionEn is string && data.descriptionEn.size() <= 600))
+        && (!('isFeatured' in data) || data.isFeatured is bool)
+        && (!('isMostRequested' in data) || data.isMostRequested is bool)
+        && (!('isChinaOffer' in data) || data.isChinaOffer is bool)
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidImportRequest(data, reqId) {
+      return data.keys().hasAll(['id', 'userId', 'customerName', 'customerPhone', 'partName', 'modelName', 'year', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'customerName', 'customerPhone', 'partName', 'partNumber', 'modelName', 'year', 'vin', 'notes', 'imageUrl', 'status', 'quoteAmountUsd', 'quoteNotes', 'shippingTrackingCode', 'createdAt', 'updatedAt'])
+        && data.id == reqId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 4 && data.customerPhone.size() <= 40
+        && data.partName is string && data.partName.size() >= 2 && data.partName.size() <= 160
+        && (!('partNumber' in data) || (data.partNumber is string && data.partNumber.size() <= 64))
+        && data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 100
+        && data.year is int && data.year >= 2004 && data.year <= 2035
+        && (!('vin' in data) || (data.vin is string && data.vin.size() <= 32))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 800))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && data.status in ['pending', 'quoted', 'approved', 'shipped_china', 'arrived', 'delivered', 'cancelled']
+        && (!('quoteAmountUsd' in data) || ((data.quoteAmountUsd is number || data.quoteAmountUsd is int) && data.quoteAmountUsd >= 0))
+        && (!('quoteNotes' in data) || (data.quoteNotes is string && data.quoteNotes.size() <= 500))
+        && (!('shippingTrackingCode' in data) || (data.shippingTrackingCode is string && data.shippingTrackingCode.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradeInRequest(data, reqId) {
+      return data.keys().hasAll(['id', 'userId', 'customerName', 'customerPhone', 'oldPartName', 'partCategory', 'desiredPartName', 'modelName', 'year', 'conditionGrade', 'conditionDescription', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'customerName', 'customerPhone', 'oldPartName', 'partCategory', 'desiredPartName', 'modelName', 'year', 'conditionGrade', 'conditionDescription', 'imageUrl', 'status', 'offeredCreditUsd', 'adminNotes', 'createdAt', 'updatedAt'])
+        && data.id == reqId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 4 && data.customerPhone.size() <= 40
+        && data.oldPartName is string && data.oldPartName.size() >= 2 && data.oldPartName.size() <= 160
+        && data.partCategory is string && data.partCategory.size() >= 1 && data.partCategory.size() <= 64
+        && data.desiredPartName is string && data.desiredPartName.size() >= 2 && data.desiredPartName.size() <= 160
+        && data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 100
+        && data.year is int && data.year >= 2004 && data.year <= 2035
+        && data.conditionGrade in ['good', 'fair', 'needs_repair']
+        && data.conditionDescription is string && data.conditionDescription.size() >= 3 && data.conditionDescription.size() <= 800
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && data.status in ['pending_review', 'offer_sent', 'accepted', 'rejected', 'completed']
+        && (!('offeredCreditUsd' in data) || ((data.offeredCreditUsd is number || data.offeredCreditUsd is int) && data.offeredCreditUsd >= 0))
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll(['id', 'userId', 'customerName', 'customerPhone', 'deliveryAddress', 'itemsCount', 'itemsSummary', 'totalUsd', 'paymentMethod', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'customerName', 'customerPhone', 'deliveryAddress', 'itemsCount', 'itemsSummary', 'totalUsd', 'estimatedProfitUsd', 'paymentMethod', 'status', 'shippingNotes', 'createdAt', 'updatedAt'])
+        && data.id == orderId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 4 && data.customerPhone.size() <= 40
+        && data.deliveryAddress is string && data.deliveryAddress.size() >= 3 && data.deliveryAddress.size() <= 300
+        && data.itemsCount is int && data.itemsCount >= 1 && data.itemsCount <= 500
+        && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 1000
+        && (data.totalUsd is number || data.totalUsd is int) && data.totalUsd >= 0 && data.totalUsd <= 500000
+        && (!('estimatedProfitUsd' in data) || (data.estimatedProfitUsd is number || data.estimatedProfitUsd is int))
+        && data.paymentMethod in ['cod', 'bank_transfer', 'whatsapp_confirm']
+        && data.status in ['pending', 'confirmed', 'shipping', 'delivered', 'cancelled']
+        && (!('shippingNotes' in data) || (data.shippingNotes is string && data.shippingNotes.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuote(data, quoteId) {
+      return data.keys().hasAll(['id', 'userId', 'customerName', 'referenceType', 'referenceId', 'title', 'amountUsd', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'customerName', 'referenceType', 'referenceId', 'title', 'amountUsd', 'notes', 'status', 'createdAt', 'updatedAt'])
+        && data.id == quoteId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.referenceType in ['catalog', 'import', 'tradein']
+        && data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && (data.amountUsd is number || data.amountUsd is int) && data.amountUsd >= 0
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.status in ['sent', 'accepted', 'expired']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data, notifId) {
+      return data.keys().hasAll(['id', 'userId', 'titleAr', 'titleEn', 'bodyAr', 'bodyEn', 'type', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'titleAr', 'titleEn', 'bodyAr', 'bodyEn', 'type', 'isRead', 'createdAt'])
+        && data.id == notifId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.titleAr is string && data.titleAr.size() >= 1 && data.titleAr.size() <= 160
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 160
+        && data.bodyAr is string && data.bodyAr.size() >= 1 && data.bodyAr.size() <= 400
+        && data.bodyEn is string && data.bodyEn.size() >= 1 && data.bodyEn.size() <= 400
+        && data.type in ['order', 'import', 'tradein', 'quote', 'promo']
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data, docId) {
+      return data.keys().hasAll(['id', 'heroTitleAr', 'heroTitleEn', 'heroSubtitleAr', 'heroSubtitleEn', 'whatsappNumber', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'heroTitleAr', 'heroTitleEn', 'heroSubtitleAr', 'heroSubtitleEn', 'announcementAr', 'announcementEn', 'whatsappNumber', 'chinaImportLeadDays', 'updatedAt'])
+        && data.id == docId
+        && isValidId(data.id)
+        && data.heroTitleAr is string && data.heroTitleAr.size() >= 2 && data.heroTitleAr.size() <= 180
+        && data.heroTitleEn is string && data.heroTitleEn.size() >= 2 && data.heroTitleEn.size() <= 180
+        && data.heroSubtitleAr is string && data.heroSubtitleAr.size() >= 2 && data.heroSubtitleAr.size() <= 300
+        && data.heroSubtitleEn is string && data.heroSubtitleEn.size() >= 2 && data.heroSubtitleEn.size() <= 300
+        && (!('announcementAr' in data) || (data.announcementAr is string && data.announcementAr.size() <= 240))
+        && (!('announcementEn' in data) || (data.announcementEn is string && data.announcementEn.size() <= 240))
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 6 && data.whatsappNumber.size() <= 32
+        && (!('chinaImportLeadDays' in data) || (data.chinaImportLeadDays is string && data.chinaImportLeadDays.size() <= 40))
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Connection Health Check
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // 5. Admin Registry (Read-only self check; never client-writable to prevent privilege escalation)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    // 6. Users (Strict PII Isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerified()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'city', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    // 7. Hyundai Tucson Models Catalog (Public Read, Admin Write)
+    match /tucsonModels/{modelId} {
+      allow get: if isValidId(modelId);
+      allow list: if true;
+      allow create: if isValidId(modelId) && isAdmin()
+        && isValidTucsonModel(incoming(), modelId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(modelId) && isAdmin()
+        && isValidTucsonModel(incoming(), modelId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nameAr', 'nameEn', 'generation', 'chassisCode', 'yearFrom', 'yearTo', 'engines', 'isDemo', 'updatedAt']);
+      allow delete: if isValidId(modelId) && isAdmin();
+    }
+
+    // 8. Spare Parts Catalog (Public Read, Admin Write)
+    match /parts/{partId} {
+      allow get: if isValidId(partId);
+      allow list: if true;
+      allow create: if isValidId(partId) && isAdmin()
+        && isValidSparePart(incoming(), partId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(partId) && isAdmin()
+        && isValidSparePart(incoming(), partId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameAr', 'nameEn', 'partNumber', 'categoryId', 'conditionType', 'brand',
+          'compatibleGenerations', 'yearFrom', 'yearTo', 'priceUsd', 'costUsd', 'stockQty',
+          'imageUrl', 'origin', 'warrantyMonths', 'descriptionAr', 'descriptionEn',
+          'isFeatured', 'isMostRequested', 'isChinaOffer', 'isDemo', 'updatedAt'
+        ]);
+      allow delete: if isValidId(partId) && isAdmin();
+    }
+
+    // 9. China Import Requests (Owner & Admin Scoped)
+    match /importRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(requestId) && isVerified()
+        && isValidImportRequest(incoming(), requestId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && !('quoteAmountUsd' in incoming())
+        && !('shippingTrackingCode' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isVerified()
+        && isValidImportRequest(incoming(), requestId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid &&
+            (
+              (existing().status == 'pending' && incoming().status == 'cancelled') ||
+              (existing().status == 'quoted' && incoming().status in ['approved', 'cancelled'])
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // 10. Trade-In / Part Exchange Requests (Requires Explicit Admin Approval)
+    match /tradeInRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(requestId) && isVerified()
+        && isValidTradeInRequest(incoming(), requestId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending_review'
+        && !('offeredCreditUsd' in incoming())
+        && !('adminNotes' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isVerified()
+        && isValidTradeInRequest(incoming(), requestId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'offer_sent' &&
+            incoming().status in ['accepted', 'rejected'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // 11. Orders (Owner & Admin Scoped)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId) && isVerified()
+        && isValidOrder(incoming(), orderId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) && isAdmin()
+        && isValidOrder(incoming(), orderId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'shippingNotes', 'estimatedProfitUsd', 'updatedAt']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // 12. Quotations (Admin Issues, Owner Accepts)
+    match /quotes/{quoteId} {
+      allow get: if isValidId(quoteId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(quoteId) && isAdmin()
+        && isValidQuote(incoming(), quoteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quoteId) && isVerified()
+        && isValidQuote(incoming(), quoteId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid &&
+            existing().status == 'sent' &&
+            incoming().status == 'accepted' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(quoteId) && isAdmin();
+    }
+
+    // 13. Notifications (Admin Creates, Owner Marks Read)
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(notifId) && isAdmin()
+        && isValidNotification(incoming(), notifId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(notifId) && isVerified()
+        && isValidNotification(incoming(), notifId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+          )
+        );
+      allow delete: if isValidId(notifId) && (isAdmin() || (isVerified() && existing().userId == request.auth.uid));
+    }
+
+    // 14. Site Settings (Public Read, Admin Write)
+    match /siteSettings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId) && isAdmin()
+        && isValidSiteSettings(incoming(), docId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId) && isAdmin()
+        && isValidSiteSettings(incoming(), docId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['heroTitleAr', 'heroTitleEn', 'heroSubtitleAr', 'heroSubtitleEn', 'announcementAr', 'announcementEn', 'whatsappNumber', 'chinaImportLeadDays', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

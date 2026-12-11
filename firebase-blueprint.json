@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer or admin profile with isolated PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "TucsonModel": {
+      "title": "TucsonModel",
+      "description": "Hyundai Tucson generation and model trim specification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "generation": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "chassisCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "yearFrom": { "type": "integer" },
+        "yearTo": { "type": "integer" },
+        "engines": { "type": "string", "maxLength": 160 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameAr", "nameEn", "generation", "chassisCode", "yearFrom", "yearTo", "isDemo", "createdAt", "updatedAt"]
+    },
+    "SparePart": {
+      "title": "SparePart",
+      "description": "Hyundai Tucson OEM or aftermarket spare part record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameAr": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "partNumber": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "conditionType": { "type": "string", "enum": ["oem", "aftermarket"] },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "compatibleGenerations": { "type": "string", "maxLength": 200 },
+        "yearFrom": { "type": "integer" },
+        "yearTo": { "type": "integer" },
+        "priceUsd": { "type": "number" },
+        "costUsd": { "type": "number" },
+        "stockQty": { "type": "integer" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "origin": { "type": "string", "maxLength": 80 },
+        "warrantyMonths": { "type": "integer" },
+        "descriptionAr": { "type": "string", "maxLength": 600 },
+        "descriptionEn": { "type": "string", "maxLength": 600 },
+        "isFeatured": { "type": "boolean" },
+        "isMostRequested": { "type": "boolean" },
+        "isChinaOffer": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameAr", "nameEn", "partNumber", "categoryId", "conditionType", "brand", "yearFrom", "yearTo", "priceUsd", "stockQty", "isDemo", "createdAt", "updatedAt"]
+    },
+    "ImportRequest": {
+      "title": "ImportRequest",
+      "description": "Custom China import request submitted by a customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "partName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "partNumber": { "type": "string", "maxLength": 64 },
+        "modelName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "year": { "type": "integer" },
+        "vin": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 800 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "quoted", "approved", "shipped_china", "arrived", "delivered", "cancelled"] },
+        "quoteAmountUsd": { "type": "number" },
+        "quoteNotes": { "type": "string", "maxLength": 500 },
+        "shippingTrackingCode": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "customerName", "customerPhone", "partName", "modelName", "year", "status", "createdAt", "updatedAt"]
+    },
+    "TradeInRequest": {
+      "title": "TradeInRequest",
+      "description": "Old spare part trade-in / exchange request requiring admin approval.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "oldPartName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "partCategory": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "desiredPartName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "modelName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "year": { "type": "integer" },
+        "conditionGrade": { "type": "string", "enum": ["good", "fair", "needs_repair"] },
+        "conditionDescription": { "type": "string", "minLength": 3, "maxLength": 800 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending_review", "offer_sent", "accepted", "rejected", "completed"] },
+        "offeredCreditUsd": { "type": "number" },
+        "adminNotes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "customerName", "customerPhone", "oldPartName", "partCategory", "desiredPartName", "modelName", "year", "conditionGrade", "conditionDescription", "status", "createdAt", "updatedAt"]
+    },
+    "CustomerOrder": {
+      "title": "CustomerOrder",
+      "description": "Catalog spare parts order with shipping tracking and profit metrics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "deliveryAddress": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "itemsCount": { "type": "integer" },
+        "itemsSummary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "totalUsd": { "type": "number" },
+        "estimatedProfitUsd": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cod", "bank_transfer", "whatsapp_confirm"] },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "shipping", "delivered", "cancelled"] },
+        "shippingNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "customerName", "customerPhone", "deliveryAddress", "itemsCount", "itemsSummary", "totalUsd", "paymentMethod", "status", "createdAt", "updatedAt"]
+    },
+    "PriceQuote": {
+      "title": "PriceQuote",
+      "description": "Official price quotation issued by Abu Miral Auto administration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "referenceType": { "type": "string", "enum": ["catalog", "import", "tradein"] },
+        "referenceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "amountUsd": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["sent", "accepted", "expired"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "customerName", "referenceType", "referenceId", "title", "amountUsd", "status", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Customer notification for order, import, trade-in, or quote updates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleAr": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "bodyAr": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "bodyEn": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "type": { "type": "string", "enum": ["order", "import", "tradein", "quote", "promo"] },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "titleAr", "titleEn", "bodyAr", "bodyEn", "type", "isRead", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Admin-managed homepage content and contact configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "heroTitleAr": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "heroTitleEn": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "heroSubtitleAr": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "heroSubtitleEn": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "announcementAr": { "type": "string", "maxLength": 240 },
+        "announcementEn": { "type": "string", "maxLength": 240 },
+        "whatsappNumber": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "chinaImportLeadDays": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "heroTitleAr", "heroTitleEn", "heroSubtitleAr", "heroSubtitleEn", "whatsappNumber", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles with strict PII owner/admin read and write isolation."
+    },
+    "/tucsonModels/{modelId}": {
+      "schema": { "$ref": "#/entities/TucsonModel" },
+      "description": "Publicly readable Hyundai Tucson model catalog, admin writable."
+    },
+    "/parts/{partId}": {
+      "schema": { "$ref": "#/entities/SparePart" },
+      "description": "Publicly readable Hyundai Tucson spare parts catalog, admin writable."
+    },
+    "/importRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ImportRequest" },
+      "description": "Customer import requests from China, scoped by userId or admin."
+    },
+    "/tradeInRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/TradeInRequest" },
+      "description": "Customer trade-in/exchange requests requiring admin review and approval."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CustomerOrder" },
+      "description": "Customer spare parts orders scoped by userId or admin."
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/PriceQuote" },
+      "description": "Admin-issued price quotations scoped by userId or admin."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User-scoped notifications for orders, imports, trade-ins, and quotes."
+    },
+    "/siteSettings/{docId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Publicly readable homepage content configuration, admin writable."
+    }
+  }
+}
